@@ -236,14 +236,14 @@
             <div class="container d-flex flex-wrap align-items-center">
 
                 <a class="navbar-brand fw-bold order-1 me-2" href="{{ route('home') }}">
-                    <i class="bi bi-book-half text-warning"></i> {{ config('app.name') }}
+                    {{ config('app.name') }}
                 </a>
 
                 {{-- Ô tìm kiếm: điện thoại nằm dưới hàng đầu, máy tính nằm giữa --}}
                 <form class="top-search order-3 order-lg-2 d-flex mt-2 mt-lg-0 mx-lg-4" method="GET"
                     action="{{ route('search') }}">
                     <input class="form-control form-control-sm me-2" type="search" name="q" value="{{ request('q') }}"
-                        placeholder="Tìm truyện, tên khác, tác giả..." maxlength="100">
+                        placeholder="Tìm truyện, tác giả..." maxlength="100">
                     <button class="btn btn-warning btn-sm" type="submit" aria-label="Tìm kiếm"><i
                             class="bi bi-search"></i></button>
                 </form>
@@ -452,9 +452,9 @@
         @yield('content')
     </main>
 
-    <footer class="bg-dark text-secondary py-3 mt-auto">
+    <footer class="bg-dark text-light py-3 mt-auto">
         <div class="container text-center small">
-            &copy; {{ date('Y') }} {{ config('app.name') }}. Đọc truyện tranh online.
+            &copy; {{ date('Y') }} {{ config('app.name') }} by Nguyen Phuoc Huy.
         </div>
     </footer>
 
