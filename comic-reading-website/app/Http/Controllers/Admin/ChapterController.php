@@ -10,6 +10,7 @@ use App\Services\ComicStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class ChapterController extends Controller
 {
@@ -37,9 +38,7 @@ class ChapterController extends Controller
     {
         $data = $request->validate([
             'number'   => [
-                'required',
-                'numeric',
-                'min:0',
+                'required', 'numeric', 'min:0',
                 Rule::unique('chapters', 'number')->where('comic_id', $comic->id),
             ],
             'title'    => ['nullable', 'string', 'max:255'],
@@ -66,8 +65,9 @@ class ChapterController extends Controller
     {
         $chapter->load('comic', 'images');
         $folder = $storage->chapterDir($chapter->comic, $chapter);
+        $sample = $storage->baseName($chapter->comic, $chapter) . '-001.jpg';
 
-        return view('admin.chapters.edit', compact('chapter', 'folder'));
+        return view('admin.chapters.edit', compact('chapter', 'folder', 'sample'));
     }
 
     // PUT/PATCH admin/chapters/{chapter}
@@ -75,9 +75,7 @@ class ChapterController extends Controller
     {
         $data = $request->validate([
             'number'   => [
-                'required',
-                'numeric',
-                'min:0',
+                'required', 'numeric', 'min:0',
                 Rule::unique('chapters', 'number')
                     ->where('comic_id', $chapter->comic_id)
                     ->ignore($chapter->id),
@@ -141,21 +139,35 @@ class ChapterController extends Controller
      */
     private function saveImages(Chapter $chapter, array $files, ComicStorage $storage): void
     {
-        usort($files, fn($a, $b) => strnatcasecmp(
+        usort($files, fn ($a, $b) => strnatcasecmp(
             $a->getClientOriginalName(),
             $b->getClientOriginalName()
         ));
 
-        $order = (int) ChapterImage::where('chapter_id', $chapter->id)->max('order');
+        $order  = (int) ChapterImage::where('chapter_id', $chapter->id)->max('order');
+        $stored = [];
 
-        foreach ($files as $file) {
-            $order++;
-            $path = $storage->storeUploaded($chapter, $file, $order);
+        try {
+            foreach ($files as $file) {
+                $order++;
+                $path = $storage->storeUploaded($chapter, $file, $order);
+                $stored[] = $path;
 
-            $chapter->images()->create([
-                'image_path' => $path,
-                'order'      => $order,
-            ]);
+                $chapter->images()->create([
+                    'image_path' => $path,
+                    'order'      => $order,
+                ]);
+            }
+        } catch (Throwable $e) {
+            // Lưu CSDL lỗi (giao dịch sẽ hoàn tác) thì xóa luôn các file vừa chép, tránh để lại file mồ côi
+            foreach ($stored as $path) {
+                $storage->disk()->delete($path);
+            }
+            if ($stored) {
+                $storage->deleteDirIfEmpty(dirname($stored[0]));
+            }
+
+            throw $e;
         }
     }
 }

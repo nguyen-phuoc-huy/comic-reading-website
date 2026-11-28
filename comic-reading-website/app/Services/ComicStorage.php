@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Quy ước lưu trữ ảnh (ổ đĩa "public" = storage/app/public):
  *
- *   comics/{slug-truyen}/{slug-truyen}-cover.jpg                    ảnh bìa
- *   comics/{slug-truyen}/chap-{so}/{slug-truyen}-chap-{so}-001.jpg  các trang của chương
+ *   comics/{ten-thu-muc}/{ten-thu-muc}-cover.jpg                    ảnh bìa
+ *   comics/{ten-thu-muc}/chap-{so}/{ten-thu-muc}-chap-{so}-001.jpg  các trang của chương
+ *   ({ten-thu-muc} = slug truyện, được rút gọn nếu quá dài: xem folderName())
  *
  * Số chương lẻ 4.5 được viết là "4-5".
  */
@@ -34,9 +35,26 @@ class ComicStorage
         return str_replace('.', '-', $text === '' ? '0' : $text);
     }
 
+    /**
+     * Tên dùng cho thư mục và file ảnh. Slug ngắn (tối đa 50 ký tự) dùng nguyên;
+     * slug quá dài thì cắt còn 45 ký tự rồi thêm ID truyện để không bị trùng, ví dụ
+     * "khi-chuyen-sinh-sang-the-gioi-khac-toi-tro-th-29". Nhờ vậy đường dẫn luôn đủ ngắn
+     * cho cơ sở dữ liệu và cho giới hạn 260 ký tự của đường dẫn trên Windows.
+     */
+    public function folderName(Comic $comic): string
+    {
+        $slug = (string) $comic->slug;
+
+        if (mb_strlen($slug) <= 50) {
+            return $slug;
+        }
+
+        return rtrim(mb_substr($slug, 0, 45), '-') . '-' . $comic->id;
+    }
+
     public function comicDir(Comic $comic): string
     {
-        return 'comics/' . $comic->slug;
+        return 'comics/' . $this->folderName($comic);
     }
 
     public function chapterDir(Comic $comic, Chapter $chapter): string
@@ -46,7 +64,7 @@ class ComicStorage
 
     public function baseName(Comic $comic, Chapter $chapter): string
     {
-        return $comic->slug . '-chap-' . $this->numberLabel($chapter->number);
+        return $this->folderName($comic) . '-chap-' . $this->numberLabel($chapter->number);
     }
 
     public function extensionOf(UploadedFile $file): string
@@ -92,7 +110,7 @@ class ComicStorage
     {
         $dir  = $this->comicDir($comic);
         $ext  = $this->extensionOf($file);
-        $name = "{$comic->slug}-cover.{$ext}";
+        $name = $this->folderName($comic) . "-cover.{$ext}";
 
         $file->storeAs($dir, $name, 'public');
 
@@ -170,7 +188,7 @@ class ComicStorage
         // Ảnh bìa
         if ($comic->cover && $this->disk()->exists($comic->cover)) {
             $ext = strtolower(pathinfo($comic->cover, PATHINFO_EXTENSION)) ?: 'jpg';
-            $target = $this->comicDir($comic) . "/{$comic->slug}-cover.{$ext}";
+            $target = $this->comicDir($comic) . '/' . $this->folderName($comic) . "-cover.{$ext}";
 
             if ($comic->cover !== $target) {
                 if ($this->disk()->exists($target)) {

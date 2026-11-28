@@ -36,8 +36,7 @@
                         class="form-control @error('images.*') is-invalid @enderror">
                     @error('images.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     <div class="form-text">
-                        Ảnh được đặt tên dạng
-                        <code>{{ $chapter->comic->slug }}-chap-{{ str_replace('.', '-', (string) (float) $chapter->number) }}-001.jpg</code>
+                        Ảnh được đặt tên dạng <code>{{ $sample }}</code>
                         và lưu trong thư mục tên truyện.
                     </div>
                 </div>

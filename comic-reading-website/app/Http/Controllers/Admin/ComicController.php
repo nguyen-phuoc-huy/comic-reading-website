@@ -104,7 +104,7 @@ class ComicController extends Controller
 
         $report = $storage->organizeComic($comic);
 
-        return back()->with('success', "Đã chuẩn hóa {$report['images']} ảnh trong {$report['chapters']} chương vào thư mục comics/{$comic->slug}.");
+        return back()->with('success', "Đã chuẩn hóa {$report['images']} ảnh trong {$report['chapters']} chương vào thư mục {$storage->comicDir($comic)}.");
     }
 
     public function destroy(Comic $comic)
