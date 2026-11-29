@@ -101,7 +101,7 @@ $me = auth()->user();
         @endforelse
 
         <div class="d-flex justify-content-center mt-3">
-            {{ $comments->links('pagination::bootstrap-5') }}
+            {{ $comments->links('pagination::bootstrap-4') }}
         </div>
     </div>
 </div>

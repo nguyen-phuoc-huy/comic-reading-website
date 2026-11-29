@@ -61,7 +61,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // Dùng redirect()->route() (không dùng Route::redirect) để địa chỉ có kèm thư mục con của WAMP.
 Route::get('/home', function () {
     // Quản trị viên vào thẳng trang quản trị, người dùng thường về trang chủ
-    return auth()->check() && auth()->user()->role === 'admin'
+    return Auth::check() && Auth::user()->role === 'admin'
         ? redirect()->route('admin.dashboard')
         : redirect()->route('home');
 });
